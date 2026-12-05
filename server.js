@@ -390,15 +390,19 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('');
-  console.log('  教师工作台统一管理后台已启动');
-  console.log('  访问地址: http://localhost:' + PORT);
-  console.log('  管理员账号: ' + ADMIN_USER);
-  if (!process.env.ADMIN_PASSWORD) {
-    console.log('  初始密码(随机生成): ' + ADMIN_PASSWORD);
-    console.log('  提示: 通过环境变量 ADMIN_PASSWORD 设置固定密码');
-  }
-  console.log('  GitHub 在线编辑: ' + (GITHUB_TOKEN ? '已启用' : '未配置 GITHUB_TOKEN（只读）'));
-  console.log('');
-});
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log('');
+    console.log('  教师工作台统一管理后台已启动');
+    console.log('  访问地址: http://localhost:' + PORT);
+    console.log('  管理员账号: ' + ADMIN_USER);
+    if (!process.env.ADMIN_PASSWORD) {
+      console.log('  初始密码(随机生成): ' + ADMIN_PASSWORD);
+      console.log('  提示: 通过环境变量 ADMIN_PASSWORD 设置固定密码');
+    }
+    console.log('  GitHub 在线编辑: ' + (GITHUB_TOKEN ? '已启用' : '未配置 GITHUB_TOKEN（只读）'));
+    console.log('');
+  });
+}
+
+module.exports = app;
