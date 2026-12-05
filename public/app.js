@@ -92,9 +92,18 @@
   const APPROVAL_TYPES = ['学生请假', '家访备案', '班级活动', '外出研学', '资助申请', '调课申请'];
   const MESSAGE_TYPES = ['审批', '预警', '作业', '家校', '年级组', '德育处', '培训', '成绩', '系统'];
 
+  /* 当前页面所在目录（支持挂载到 /admin 等子路径） */
+  const API_BASE = (function () {
+    let p = location.pathname;
+    if (!/[^/]$/.test(p)) p = p.replace(/\/+$/, '');
+    else p = p.replace(/[^/]*$/, '');
+    return p.replace(/\/+$/, '');
+  })();
+
   /* ---------------- API ---------------- */
   async function api(path, opts) {
     opts = opts || {};
+    if (path.charAt(0) === '/') path = API_BASE + path;
     const headers = Object.assign({}, opts.headers || {});
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (state.token) headers.Authorization = 'Bearer ' + state.token;

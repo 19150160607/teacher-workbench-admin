@@ -23,7 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from functools import wraps
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import requests
 from flask import Flask, g, jsonify, request, send_from_directory
@@ -168,6 +168,16 @@ def client_ip():
     return forwarded.split(",")[0].strip() if forwarded else (request.remote_addr or "unknown")
 
 
+def proxies_for(url):
+    """仅对外部站点使用出站代理；同域（PythonAnywhere 本机）直连。"""
+    if not PROXIES:
+        return None
+    host = (urlparse(url).hostname or "").lower()
+    if host.endswith("pythonanywhere.com"):
+        return None
+    return PROXIES
+
+
 def fetch_json(url, method="GET", headers=None, body=None, timeout=15):
     """返回 {ok, status, json}；网络错误返回 None。"""
     try:
@@ -177,7 +187,7 @@ def fetch_json(url, method="GET", headers=None, body=None, timeout=15):
             headers=headers,
             json=body,
             timeout=timeout,
-            proxies=PROXIES,
+            proxies=proxies_for(url),
         )
     except requests.RequestException:
         return None
