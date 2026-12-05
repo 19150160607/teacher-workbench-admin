@@ -81,6 +81,9 @@ _spec = importlib.util.spec_from_file_location(
 _admin_mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_admin_mod)
 admin_application = _admin_mod.app
+# 让后台在进程内直接调用班级系统，避免单进程下的自请求死锁
+if hasattr(_admin_mod, "set_class_wsgi_app"):
+    _admin_mod.set_class_wsgi_app(class_application)
 
 
 def application(environ, start_response):

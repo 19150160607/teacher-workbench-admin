@@ -91,6 +91,35 @@ TOKEN_TTL_MS = 12 * 60 * 60 * 1000
 OUTBOUND_PROXY = (os.environ.get("OUTBOUND_PROXY") or "").strip()
 PROXIES = {"http": OUTBOUND_PROXY, "https": OUTBOUND_PROXY} if OUTBOUND_PROXY else None
 
+# 进程内调用班级系统（同一 PythonAnywhere 单进程部署时避免自请求死锁）
+_class_wsgi_app = None
+
+
+def set_class_wsgi_app(wsgi_app):
+    """由 WSGI 入口注入班级系统的 WSGI 应用。"""
+    global _class_wsgi_app
+    _class_wsgi_app = wsgi_app
+
+
+def call_class_inprocess(url, method, headers, body):
+    from werkzeug.test import Client
+    from werkzeug.wrappers import Response
+
+    path = url[len(CLASS_API_BASE):] or "/"
+    hdrs = dict(headers or {})
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode("utf-8")
+        hdrs.setdefault("Content-Type", "application/json")
+    resp = Client(_class_wsgi_app, Response).open(path, method=method, headers=hdrs, data=data)
+    text = resp.get_data(as_text=True)
+    try:
+        payload = json.loads(text) if text else None
+    except ValueError:
+        payload = {"raw": text[:500]}
+    return {"ok": resp.status_code < 400, "status": resp.status_code, "json": payload}
+
+
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024
 
@@ -180,6 +209,11 @@ def proxies_for(url):
 
 def fetch_json(url, method="GET", headers=None, body=None, timeout=15):
     """返回 {ok, status, json}；网络错误返回 None。"""
+    if _class_wsgi_app is not None and url.startswith(CLASS_API_BASE + "/"):
+        try:
+            return call_class_inprocess(url, method, headers, body)
+        except Exception:
+            return None
     try:
         resp = requests.request(
             method,
