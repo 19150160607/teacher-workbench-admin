@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: teacher-workbench-admin
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CLASS_API_BASE
+        value: https://wangziheng.pythonanywhere.com
+      - key: CLASS_SITE
+        value: https://wangziheng.pythonanywhere.com
+      - key: YUWEN_SITE
+        value: https://19150160607.github.io/chinese-teacher-workbench/
+      - key: GITHUB_REPO
+        value: 19150160607/chinese-teacher-workbench
+      - key: GITHUB_BRANCH
+        value: main
